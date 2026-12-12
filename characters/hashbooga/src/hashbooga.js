@@ -311,11 +311,47 @@
     }
     return body;
   };
+  const santaHat = (u) => {
+    const g = geometry(), red = hexToRgb("#c8102e"), dark = hexToRgb("#9a0d24"), fur = hexToRgb("#f3efe8");
+    const circ = (y, cx, cz, rx, rz, n) => {
+      const id = [];
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2;
+        id.push(pushVert(g, (cx + Math.cos(a) * rx) * u, y * u, (cz + Math.sin(a) * rz) * u));
+      }
+      return id;
+    };
+    const tube = (y, cx, cz, rx, rz, t, n, m, color) => {
+      const rings = [];
+      for (let i = 0; i <= n; i++) {
+        const a = i / n * Math.PI * 2, px = cx + Math.cos(a) * rx, pz = cz + Math.sin(a) * rz, nx = Math.cos(a), nz = Math.sin(a), idx = [];
+        for (let j = 0; j < m; j++) {
+          const b = j / m * Math.PI * 2;
+          idx.push(pushVert(g, (px + nx * Math.cos(b) * t) * u, (y + Math.sin(b) * t) * u, (pz + nz * Math.cos(b) * t) * u));
+        }
+        rings.push(idx);
+      }
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) face(g, [rings[i][j], rings[i][(j + 1) % m], rings[i + 1][(j + 1) % m], rings[i + 1][j]], color);
+    };
+    const shell = [[6.15, 0, 0.65, 3.95, 2.2], [6.48, 0, 0.65, 4.1, 2.35], [7.25, 0.1, 0.5, 3.45, 2.0], [8.2, 0.4, 0.15, 2.5, 1.45], [8.95, 1.6, -0.15, 1.55, 1.05], [8.4, 3.2, -0.4, 1.1, 0.85], [7.2, 4.45, -0.25, 0.8, 0.65], [6.05, 5.3, 0.05, 0.55, 0.48]].map((r) => circ(...r, 14));
+    face(g, shell[0].slice().reverse(), red);
+    for (let i = 0; i < shell.length - 1; i++) {
+      const a = shell[i], b = shell[i + 1], n = a.length, col = i < 4 ? red : dark;
+      for (let j = 0; j < n; j++) face(g, [a[j], a[(j + 1) % n], b[(j + 1) % n], b[j]], col);
+    }
+    face(g, shell[shell.length - 1], dark);
+    tube(5.95, 0, 0.65, 4.08, 2.32, 0.46, 16, 6, fur);
+    return merge(
+      g,
+      bevelBox({ w: 7.3 * u, h: 0.95 * u, d: 2.5 * u, color: "#c8102e", bevel: 0.28 * u, offset: { x: 0, y: 6.72 * u, z: 1.05 * u } }),
+      bevelBox({ w: 1.4 * u, h: 1.4 * u, d: 1.4 * u, color: "#f3efe8", bevel: 0.52 * u, offset: { x: 5.7 * u, y: 5.55 * u, z: 0.15 * u } })
+    );
+  };
   BL.characters.add({
     handle: "hashbooga",
     display: "Hash Brown",
     joined: 1796523166,
-    lastCommit: 1796538477,
+    lastCommit: 1797039328,
     look: {
       build: "normal",
       height: 0.8,
@@ -427,6 +463,9 @@
         v.set(6, 1, 5, lip);
         v.fill(0, 0, 0, 2, 6, 6, tear);
         v.set(0, 2, 6, tearHi);
+      },
+      hatNodes(k) {
+        addChild(k.parts.head, createNode({ geometry: santaHat(k.u) }));
       },
       club(k) {
         return { default: jointGeometry(k.u), rest: { x: 0.5, z: 0 } };
